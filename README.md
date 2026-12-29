@@ -47,7 +47,22 @@ flowchart LR
 - 📄 [code/index.py](code/index.py) shows how the handler validates each request.
 - 📄 [samples/events.json](samples/events.json) holds the individual console inputs.
 
-☁️ When you submit the stack, CloudFormation gives Lambda an IAM role to call Bedrock, work with the orders table and write to its log group. Inference starts with your first question.
+☁️ You only need to upload `orderguard.json`. The Python code is already embedded in the template, so you can leave the other two files open in your browser for reference.
+
+## What will CloudFormation create?
+
+When you choose **Submit**, CloudFormation creates a *stack*, a collection of resources you can manage together. The [orderguard.json](orderguard.json) template defines four resources. Look for the names in the first column under **Resources**.
+
+| Logical ID | Resource | How OrderGuard uses it |
+|---|---|---|
+| `Assistant` | AWS Lambda function running Python 3.13 | Receives events from the **Test** tab, calls Nova Lite and checks whether an order can still be cancelled. With the suggested stack name, look for `orderguard-216-tools`. |
+| `Orders` | On-demand Amazon DynamoDB table | Stores each order’s current state. The function uses the string partition key `orderId` to find the right order before updating it. |
+| `ExecutionRole` | AWS IAM execution role | Lets the function invoke Nova Lite, read, insert and update items in this table, and write to the lab’s log group. This is why the wizard asks you to acknowledge IAM resource creation. |
+| `Logs` | Amazon CloudWatch Logs log group | In `/aws/lambda/orderguard-216-tools`, follow a request ID to see which tool ran and how the operation ended. Events are retained for one day. |
+
+The table will still be empty when deployment finishes. You’ll add orders 1042 and 1043 with the `seed` event in step 3. Your first question in step 5 invokes Nova Lite on demand. The stack doesn’t create a Bedrock agent or reserve inference capacity.
+
+The console also saves a copy of the template in Amazon S3. That file sits outside the stack, so you’ll keep its URL and delete it separately at the end.
 
 ## Walkthrough
 

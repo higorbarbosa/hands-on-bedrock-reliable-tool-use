@@ -47,7 +47,22 @@ flowchart LR
 - 📄 [code/index.py](code/index.py) mostra como a função valida cada solicitação.
 - 📄 [samples/events.json](samples/events.json) traz os eventos que você vai testar, um por vez.
 
-☁️ Ao enviar a stack, o CloudFormation configura a Lambda com um papel IAM para chamar o Bedrock, acessar a tabela de pedidos e registrar a execução no grupo de logs. A primeira pergunta inicia a inferência.
+☁️ Você só precisa enviar o arquivo `orderguard.json`. Como o código Python já está dentro do template, pode deixar os outros dois arquivos abertos no navegador para consulta.
+
+## O que o CloudFormation vai criar?
+
+Ao clicar em **Submit**, você cria uma *stack*, um conjunto de recursos que o CloudFormation gerencia em conjunto. O arquivo [orderguard.json](orderguard.json) define quatro recursos. Na aba **Resources**, você vai encontrá-los pelos nomes da primeira coluna.
+
+| Nome no template | Recurso criado | Para que serve no OrderGuard |
+|---|---|---|
+| `Assistant` | Função AWS Lambda em Python 3.13 | Recebe os eventos da aba **Test**, conversa com o Nova Lite e verifica se o pedido ainda pode ser cancelado. Com o nome de stack sugerido, procure por `orderguard-216-tools`. |
+| `Orders` | Tabela do Amazon DynamoDB sob demanda | Guarda o estado de cada pedido. A função usa a chave de partição `orderId`, do tipo String, para localizar o pedido certo antes de alterar o registro. |
+| `ExecutionRole` | Papel de execução do AWS IAM | Permite que a função invoque o Nova Lite, leia, insira e atualize pedidos nessa tabela e grave logs no grupo do laboratório. É por isso que o assistente de criação pede sua confirmação para criar recursos IAM. |
+| `Logs` | Grupo do Amazon CloudWatch Logs | Em `/aws/lambda/orderguard-216-tools`, você pode acompanhar pelo Request ID qual ferramenta foi chamada e como a operação terminou. Os eventos ficam disponíveis por um dia. |
+
+Quando a stack estiver pronta, a tabela ainda estará vazia. Você vai cadastrar os pedidos 1042 e 1043 com o evento `seed` no passo 3. A primeira pergunta, no passo 5, usa o Nova Lite sob demanda. A stack não cria um agente do Bedrock nem reserva capacidade de inferência.
+
+O console também salva uma cópia do template no Amazon S3. Esse arquivo fica fora da stack, por isso vamos guardar a URL e excluí-lo separadamente no final.
 
 ## Passo a passo
 
