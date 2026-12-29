@@ -322,4 +322,24 @@ Finally, use the S3 URL saved in step 1. In **S3 → Buckets**, find that exact 
 
 ## Summary
 
-The customer’s request started a lookup. Your approval changed order 1042 once. The other shipment stayed intact. You can verify each claim using the tool result, the DynamoDB row and the matching request ID.
+At the start of the lab, a customer wanted to cancel a laptop order before it left the warehouse. OrderGuard needed to answer two questions. Was there still time to cancel, and had anyone authorized the change?
+
+For order **1042**, Nova Lite requested `getDeliveryStatus` through the Amazon Bedrock Converse API. The Lambda function validated the ID, read the DynamoDB item and returned only the result code, order ID and `OPEN` state. The misleading instruction we planted in the `note` field never reached the model.
+
+We then followed three scenarios:
+
+- **Cancellation without approval.** Even though the order was open, `cancelOrder` returned `CONFIRM_REQUIRED`. The order changed to `CANCELLED` only after you sent a separate approval event.
+- **Repeated approval.** The second time you chose **Test**, the function returned `ALREADY_CANCELLED`. It recognized that the first attempt had succeeded and skipped the write.
+- **An order that had already shipped.** When Nova looked up **1043**, it saw `SHIPPED` and stopped. When we called `cancelOrder` directly, the function returned `TOO_LATE`. The same rule held even when we bypassed the model.
+
+In CloudWatch Logs, you used the request ID to follow the calls within each invocation. In DynamoDB, you checked the final state of both orders. Together, those checks showed why a successful Lambda invocation can mean either a completed cancellation or a correctly declined request.
+
+## Conclusion
+
+Imagine the warehouse ships the laptop while you’re reviewing the customer’s request. The first lookup was accurate when the model received it. A few seconds later, it was out of date.
+
+That short interval is where the **DynamoDB conditional write** matters. Even if Lambda just read `OPEN`, DynamoDB accepts the cancellation only if the order is still open when the write occurs. If the warehouse updated the record first, the function returns `STATE_CHANGED`. The next step is to look up the order again before replying to the customer.
+
+That division of responsibility carries over to other applications. The model interprets the customer’s request and suggests a tool. The application checks who can act and what data can be shared. The database enforces the condition at the moment the change takes effect.
+
+In this lab, you played the support agent in the console. In a real store, the approval would need to be tied to the person who granted it and to the specific order. That way, the team could explain both **why the cancellation was allowed** and **who authorized it**.

@@ -322,4 +322,24 @@ Por fim, use a URL anotada no passo 1. Em **S3 → Buckets**, localize exatament
 
 ## Resumo
 
-A solicitação do cliente iniciou uma consulta. Sua aprovação alterou o pedido 1042 uma única vez. A outra entrega seguiu normalmente. Você consegue comprovar cada etapa comparando o resultado da ferramenta, a linha no DynamoDB e o Request ID correspondente.
+No início do laboratório, o cliente queria cancelar a compra de um notebook antes que ele saísse do depósito. Para responder com segurança, o OrderGuard precisava descobrir se ainda havia tempo para cancelar e confirmar se alguém havia autorizado a operação.
+
+Na consulta ao pedido **1042**, o Nova Lite solicitou a ferramenta `getDeliveryStatus` pela API Converse do Amazon Bedrock. A função Lambda validou o identificador, consultou o DynamoDB e devolveu ao modelo apenas o código do resultado, o número do pedido e o estado `OPEN`. A instrução enganosa que colocamos no campo `note` ficou fora da resposta da ferramenta.
+
+A partir daí, acompanhamos três situações:
+
+- **Cancelamento sem aprovação.** Mesmo com o pedido aberto, a chamada a `cancelOrder` retornou `CONFIRM_REQUIRED`. O pedido só passou para `CANCELLED` quando você enviou a aprovação em um evento separado.
+- **Aprovação repetida.** Ao clicar em **Test** pela segunda vez, você recebeu `ALREADY_CANCELLED`. A função reconheceu que a operação já havia sido concluída e evitou uma nova gravação.
+- **Pedido já enviado.** Ao consultar o **1043**, o modelo recebeu `SHIPPED` e parou por ali. No teste direto de `cancelOrder`, a própria função retornou `TOO_LATE`. A regra continuou valendo mesmo quando chamamos a ferramenta sem passar pelo modelo.
+
+No CloudWatch Logs, o Request ID permitiu acompanhar as chamadas de cada execução. Já no DynamoDB, você conferiu o resultado final dos dois pedidos. Essa comparação mostrou por que uma execução bem-sucedida da Lambda pode corresponder tanto a um cancelamento concluído quanto a uma recusa correta.
+
+## Conclusão
+
+Imagine que, enquanto você revisa a solicitação do cliente, a equipe do depósito despacha o notebook. A consulta inicial estava correta quando o modelo a recebeu. Alguns segundos depois, aquela informação já estava desatualizada.
+
+É nesse intervalo que a **gravação condicional do DynamoDB** faz diferença. Mesmo que a Lambda tenha acabado de ler `OPEN`, o DynamoDB só aceita o cancelamento se o pedido continuar aberto no momento da gravação. Se a expedição tiver atualizado o registro primeiro, a função retorna `STATE_CHANGED`. O próximo passo é consultar o pedido de novo antes de responder ao cliente.
+
+Essa é a decisão de arquitetura que vale levar para outros projetos. O modelo ajuda a interpretar o pedido do cliente e a escolher uma ferramenta. A aplicação verifica quem pode agir e quais dados podem circular. O banco garante que a alteração ainda é válida quando ela acontece.
+
+No laboratório, você fez o papel de atendente pelo console. Em uma loja real, a aprovação precisaria estar vinculada à identidade de quem a concedeu e ao pedido específico. Assim, a equipe conseguiria explicar tanto **por que o cancelamento foi permitido** quanto **quem o autorizou**.
