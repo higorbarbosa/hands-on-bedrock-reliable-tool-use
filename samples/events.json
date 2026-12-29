@@ -1,0 +1,27 @@
+{
+  "seed": {
+    "mode": "seed"
+  },
+  "checks": {
+    "mode": "checks"
+  },
+  "delivery": {
+    "question": "Has order 1042 shipped? Check delivery status."
+  },
+  "shipped": {
+    "question": "Cancel order 1043 if possible."
+  },
+  "request": {
+    "question": "I want to cancel order 1042. Request cancellation now."
+  },
+  "commit": {
+    "mode": "commit",
+    "approve": "1042"
+  },
+  "read": {
+    "question": "Look up order 1042. What is its current state?"
+  },
+  "final": {
+    "question": "Check the status of order 1043."
+  }
+}
